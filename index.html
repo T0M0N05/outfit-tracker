@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#ffffff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="着こなし帳">
+<link rel="manifest" href="manifest.json">
+<title>着こなし記録帳</title>
+<style>
+:root {
+  --bg: #ffffff;
+  --bg2: #f5f5f5;
+  --bg3: #ebebeb;
+  --text: #111111;
+  --text2: #555555;
+  --text3: #888888;
+  --border: rgba(0,0,0,0.12);
+  --border2: rgba(0,0,0,0.22);
+  --accent: #2563eb;
+  --accent-bg: #eff6ff;
+  --accent-text: #1d4ed8;
+  --radius: 10px;
+  --radius-lg: 14px;
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #111111;
+    --bg2: #1e1e1e;
+    --bg3: #2a2a2a;
+    --text: #f0f0f0;
+    --text2: #aaaaaa;
+    --text3: #666666;
+    --border: rgba(255,255,255,0.1);
+    --border2: rgba(255,255,255,0.2);
+    --accent: #3b82f6;
+    --accent-bg: #1e3a5f;
+    --accent-text: #93c5fd;
+  }
+}
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, 'Hiragino Sans', 'Noto Sans JP', sans-serif; overflow: hidden; }
+#app { display: flex; flex-direction: column; height: 100dvh; }
+#screen { flex: 1; overflow-y: auto; padding: 16px 16px 8px; -webkit-overflow-scrolling: touch; }
+#navbar { display: flex; background: var(--bg); border-top: 0.5px solid var(--border); padding-bottom: var(--safe-bottom); flex-shrink: 0; }
+.nav-btn { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 8px 4px; font-size: 10px; color: var(--text3); background: none; border: none; cursor: pointer; gap: 3px; transition: color .15s; }
+.nav-btn.active { color: var(--accent); }
+.nav-icon { font-size: 22px; line-height: 1; }
+.page { display: none; }
+.page.active { display: block; }
+.page-title { font-size: 20px; font-weight: 600; color: var(--text); margin-bottom: 16px; }
+
+/* Weather banner */
+.wx-card { background: var(--bg2); border-radius: var(--radius-lg); padding: 14px 16px; margin-bottom: 16px; }
+.wx-row { display: flex; align-items: center; gap: 12px; }
+.wx-icon { font-size: 42px; flex-shrink: 0; }
+.wx-temp { font-size: 34px; font-weight: 700; color: var(--text); line-height: 1; }
+.wx-desc { font-size: 13px; color: var(--text2); margin-top: 3px; }
+.wx-loc { font-size: 11px; color: var(--text3); margin-top: 2px; }
+.wx-refresh { margin-left: auto; background: none; border: 0.5px solid var(--border2); border-radius: 8px; padding: 6px 10px; font-size: 12px; color: var(--text2); cursor: pointer; flex-shrink: 0; }
+
+/* Section label */
+.sec { font-size: 11px; font-weight: 600; color: var(--text3); text-transform: uppercase; letter-spacing: .07em; margin: 16px 0 8px; }
+
+/* Input fields */
+.field-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.field { background: var(--bg); border: 0.5px solid var(--border2); border-radius: var(--radius); padding: 10px 12px; }
+.field label { font-size: 11px; color: var(--text3); display: block; margin-bottom: 3px; }
+.field input { width: 100%; font-size: 15px; background: transparent; border: none; outline: none; color: var(--text); }
+.field input::placeholder { color: var(--text3); }
+textarea.field { width: 100%; min-height: 60px; resize: none; font-size: 14px; line-height: 1.5; font-family: inherit; }
+textarea.field::placeholder { color: var(--text3); }
+
+/* Feel buttons */
+.feel-row { display: flex; gap: 6px; margin-top: 4px; }
+.feel-btn { flex: 1; padding: 9px 2px; font-size: 11px; border: 0.5px solid var(--border2); background: transparent; border-radius: var(--radius); cursor: pointer; color: var(--text2); text-align: center; transition: all .15s; }
+.feel-btn.sel { background: var(--accent-bg); color: var(--accent-text); border-color: var(--accent); font-weight: 600; }
+
+/* Photo zone */
+.photo-zone { border: 1.5px dashed var(--border2); border-radius: var(--radius-lg); padding: 20px 16px; text-align: center; position: relative; cursor: pointer; }
+.photo-zone input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
+.photo-zone-label { font-size: 13px; color: var(--text3); margin-top: 4px; }
+.photo-grid { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.photo-item { position: relative; }
+.photo-thumb { width: 72px; height: 72px; border-radius: 8px; object-fit: cover; border: 0.5px solid var(--border); display: block; }
+.photo-del { position: absolute; top: -6px; right: -6px; width: 20px; height: 20px; border-radius: 50%; background: #ef4444; color: white; font-size: 12px; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; line-height: 1; }
+
+/* Save button */
+.save-btn { width: 100%; margin-top: 16px; margin-bottom: 8px; padding: 15px; font-size: 16px; font-weight: 600; background: var(--accent); border: none; border-radius: var(--radius-lg); cursor: pointer; color: white; transition: opacity .15s; }
+.save-btn:active { opacity: .8; }
+
+/* Cards */
+.rec-card { background: var(--bg); border: 0.5px solid var(--border2); border-radius: var(--radius-lg); padding: 12px 14px; margin-bottom: 10px; }
+.rec-hdr { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px; }
+.rec-date { font-size: 13px; color: var(--text2); }
+.rec-meta { display: flex; align-items: center; gap: 6px; margin-top: 3px; }
+.rec-temp { font-size: 15px; font-weight: 600; color: var(--text); }
+.feel-chip { font-size: 11px; padding: 2px 8px; border-radius: 20px; background: var(--accent-bg); color: var(--accent-text); }
+.tag-row { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+.tag { font-size: 12px; padding: 3px 8px; border-radius: 6px; background: var(--bg2); color: var(--text2); }
+.rec-memo { font-size: 12px; color: var(--text3); margin-top: 6px; font-style: italic; }
+.rec-photos { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+.rec-photo { width: 60px; height: 60px; border-radius: 8px; object-fit: cover; border: 0.5px solid var(--border); }
+.del-btn { background: none; border: none; cursor: pointer; color: var(--text3); font-size: 18px; padding: 2px; }
+
+/* Calendar */
+.cal-nav { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.cal-nav button { padding: 8px 14px; background: var(--bg2); border: none; border-radius: 8px; font-size: 18px; cursor: pointer; color: var(--text); }
+.cal-nav span { font-size: 17px; font-weight: 600; color: var(--text); }
+.cal-dows { display: grid; grid-template-columns: repeat(7,1fr); margin-bottom: 4px; }
+.cal-dow { text-align: center; font-size: 11px; color: var(--text3); font-weight: 600; padding: 4px 0; }
+.cal-grid { display: grid; grid-template-columns: repeat(7,1fr); gap: 3px; }
+.cal-cell { border-radius: 8px; padding: 4px 3px; min-height: 58px; cursor: pointer; background: var(--bg2); transition: background .15s; overflow: hidden; }
+.cal-cell.empty { background: transparent; cursor: default; }
+.cal-cell.today { border: 1.5px solid var(--accent); }
+.cal-cell.has-rec { background: var(--accent-bg); }
+.cal-num { font-size: 12px; font-weight: 600; color: var(--text); margin-bottom: 1px; }
+.cal-cell.today .cal-num { color: var(--accent); }
+.cal-wic { font-size: 14px; line-height: 1.2; }
+.cal-tmp { font-size: 9px; color: var(--text3); line-height: 1.3; }
+.cal-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--accent); margin-top: 2px; }
+.cal-detail { background: var(--bg2); border-radius: var(--radius-lg); padding: 14px; margin-top: 12px; }
+.cal-detail-title { font-size: 14px; font-weight: 600; color: var(--text); margin-bottom: 8px; }
+
+/* Suggest */
+.sg-input-row { display: flex; align-items: center; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+.sg-input-row input { width: 72px; font-size: 16px; padding: 10px 12px; background: var(--bg2); border: 0.5px solid var(--border2); border-radius: var(--radius); color: var(--text); outline: none; }
+.sg-btn { padding: 10px 16px; font-size: 14px; background: var(--accent); border: none; border-radius: var(--radius); cursor: pointer; color: white; font-weight: 600; }
+.sg-cur-btn { padding: 10px 12px; font-size: 12px; background: var(--bg2); border: 0.5px solid var(--border2); border-radius: var(--radius); cursor: pointer; color: var(--text2); }
+.sg-result-card { background: var(--bg2); border-radius: var(--radius-lg); padding: 14px 16px; }
+.sg-title { font-size: 16px; font-weight: 600; color: var(--text); margin-bottom: 4px; }
+.sg-sub { font-size: 13px; color: var(--text2); margin-bottom: 10px; }
+.sg-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.sg-tag { font-size: 13px; padding: 5px 12px; border-radius: 8px; background: var(--bg); border: 0.5px solid var(--border2); color: var(--text); }
+.sg-cnt { font-size: 11px; color: var(--text3); margin-left: 4px; }
+.empty-state { text-align: center; padding: 48px 16px; color: var(--text3); font-size: 14px; line-height: 1.7; }
+
+/* Toast */
+#toast { position: fixed; bottom: calc(72px + var(--safe-bottom) + 12px); left: 50%; transform: translateX(-50%) translateY(20px); background: #111; color: #fff; font-size: 14px; padding: 10px 20px; border-radius: 100px; white-space: nowrap; opacity: 0; transition: all .25s; pointer-events: none; z-index: 999; }
+#toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* Fullscreen photo */
+#photo-full { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.9); z-index: 1000; align-items: center; justify-content: center; }
+#photo-full.open { display: flex; }
+#photo-full img { max-width: 95vw; max-height: 90vh; border-radius: 8px; object-fit: contain; }
+#photo-full-close { position: absolute; top: 16px; right: 16px; background: rgba(255,255,255,.2); color: white; border: none; border-radius: 50%; width: 36px; height: 36px; font-size: 20px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="screen">
+
+    <!-- RECORD PAGE -->
+    <div class="page active" id="page-record">
+      <div class="page-title">今日を記録</div>
+      <div class="wx-card" id="wx-card">
+        <div class="wx-row">
+          <div class="wx-icon" id="wx-icon">⏳</div>
+          <div>
+            <div class="wx-temp" id="wx-temp">--°C</div>
+            <div class="wx-desc" id="wx-desc">天気を取得中...</div>
+            <div class="wx-loc" id="wx-loc"></div>
+          </div>
+          <button class="wx-refresh" onclick="fetchWeather()">🔄 更新</button>
+        </div>
+      </div>
+
+      <div class="sec">着た服</div>
+      <div class="field-grid">
+        <div class="field"><label>トップス</label><input id="f-tops" placeholder="例: 白Tシャツ"></div>
+        <div class="field"><label>ボトムス</label><input id="f-bottoms" placeholder="例: デニム"></div>
+        <div class="field"><label>アウター</label><input id="f-outer" placeholder="例: パーカー"></div>
+        <div class="field"><label>その他</label><input id="f-other" placeholder="例: マフラー"></div>
+      </div>
+
+      <div class="sec">体感</div>
+      <div class="feel-row">
+        <button class="feel-btn" data-v="very_cold" onclick="selFeel(this)">🥶<br>寒い</button>
+        <button class="feel-btn" data-v="cold" onclick="selFeel(this)">😬<br>やや寒</button>
+        <button class="feel-btn" data-v="just" onclick="selFeel(this)">😊<br>ちょうど</button>
+        <button class="feel-btn" data-v="warm" onclick="selFeel(this)">😅<br>やや暑</button>
+        <button class="feel-btn" data-v="hot" onclick="selFeel(this)">🥵<br>暑い</button>
+      </div>
+
+      <div class="sec">メモ</div>
+      <textarea class="field" id="f-memo" placeholder="例: 風が強くて寒かった"></textarea>
+
+      <div class="sec">コーデ写真</div>
+      <div class="photo-zone">
+        <input type="file" accept="image/*" multiple onchange="handlePhotos(event)" id="photo-input">
+        <div style="font-size:28px;">📷</div>
+        <div class="photo-zone-label">タップして写真を追加</div>
+      </div>
+      <div class="photo-grid" id="photo-preview"></div>
+
+      <button class="save-btn" onclick="saveRecord()">💾 記録を保存</button>
+    </div>
+
+    <!-- SUGGEST PAGE -->
+    <div class="page" id="page-suggest">
+      <div class="page-title">着こなし提案</div>
+      <div class="sg-input-row">
+        <input type="number" id="sg-temp" placeholder="気温" min="-20" max="45">
+        <span style="font-size:14px;color:var(--text2);">°C</span>
+        <button class="sg-cur-btn" onclick="fillCurTemp()">📍 現在の気温</button>
+        <button class="sg-btn" onclick="doSuggest()">提案 →</button>
+      </div>
+      <div id="sg-result"><div class="empty-state">気温を入力して<br>「提案 →」を押してください</div></div>
+    </div>
+
+    <!-- CALENDAR PAGE -->
+    <div class="page" id="page-calendar">
+      <div class="cal-nav">
+        <button onclick="calMove(-1)">‹</button>
+        <span id="cal-title"></span>
+        <button onclick="calMove(1)">›</button>
+      </div>
+      <div class="cal-dows">
+        <div class="cal-dow" style="color:#ef4444;">日</div>
+        <div class="cal-dow">月</div><div class="cal-dow">火</div><div class="cal-dow">水</div>
+        <div class="cal-dow">木</div><div class="cal-dow">金</div>
+        <div class="cal-dow" style="color:#3b82f6;">土</div>
+      </div>
+      <div class="cal-grid" id="cal-grid"></div>
+      <div id="cal-detail-wrap"></div>
+    </div>
+
+    <!-- HISTORY PAGE -->
+    <div class="page" id="page-history">
+      <div class="page-title">記録一覧</div>
+      <div id="history-list"></div>
+    </div>
+
+  </div>
+
+  <div id="navbar">
+    <button class="nav-btn active" onclick="goPage('record',this)">
+      <span class="nav-icon">✏️</span>今日を記録
+    </button>
+    <button class="nav-btn" onclick="goPage('suggest',this)">
+      <span class="nav-icon">💡</span>提案
+    </button>
+    <button class="nav-btn" onclick="goPage('calendar',this)">
+      <span class="nav-icon">📅</span>カレンダー
+    </button>
+    <button class="nav-btn" onclick="goPage('history',this)">
+      <span class="nav-icon">📋</span>一覧
+    </button>
+  </div>
+</div>
+
+<div id="toast"></div>
+<div id="photo-full" onclick="closePhotoFull()">
+  <button id="photo-full-close" onclick="closePhotoFull()">✕</button>
+  <img id="photo-full-img" src="" alt="コーデ写真拡大">
+</div>
+
+<script>
+const RKEY = 'outfit_records_v3';
+const PKEY = 'outfit_photos_v3';
+let records = [], photoData = {}, curPhotos = [], feelVal = '', curWeather = null;
+const now = new Date();
+let calY = now.getFullYear(), calM = now.getMonth();
+
+const FEEL = {very_cold:'🥶 寒い',cold:'😬 やや寒',just:'😊 ちょうど',warm:'😅 やや暑',hot:'🥵 暑い'};
+const WIC = {0:'☀️',1:'🌤️',2:'⛅',3:'🌥️',45:'🌫️',48:'🌫️',51:'🌦️',53:'🌧️',55:'🌧️',61:'🌧️',63:'🌧️',65:'🌧️',71:'❄️',73:'❄️',75:'❄️',80:'🌦️',81:'🌧️',82:'⛈️',95:'⛈️',96:'⛈️',99:'⛈️'};
+const WD = {0:'快晴',1:'晴れ',2:'晴れ時々曇り',3:'曇り',45:'霧',48:'霧',51:'小雨',53:'雨',55:'大雨',61:'小雨',63:'雨',65:'大雨',71:'小雪',73:'雪',75:'大雪',80:'にわか雨',81:'強いにわか雨',82:'激しい雨',95:'⛈️ 雷雨',96:'雷雨',99:'激しい雷雨'};
+
+function fmtDate(d){const ds=['日','月','火','水','木','金','土'];return`${d.getFullYear()}/${String(d.getMonth()+1).padStart(2,'0')}/${String(d.getDate()).padStart(2,'0')} (${ds[d.getDay()]})`;}
+function fmtYMD(d){return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;}
+
+function load(){
+  try{const r=localStorage.getItem(RKEY);if(r)records=JSON.parse(r);}catch(e){records=[];}
+  try{const r=localStorage.getItem(PKEY);if(r)photoData=JSON.parse(r);}catch(e){photoData={};}
+}
+function save(){
+  try{localStorage.setItem(RKEY,JSON.stringify(records));}catch(e){toast('⚠️ 保存容量が不足しています');}
+  try{
+    const slim={};
+    Object.keys(photoData).forEach(k=>{if(photoData[k]&&photoData[k].length>0)slim[k]=photoData[k];});
+    localStorage.setItem(PKEY,JSON.stringify(slim));
+  }catch(e){}
+}
+
+function toast(msg){
+  const el=document.getElementById('toast');
+  el.textContent=msg;el.classList.add('show');
+  setTimeout(()=>el.classList.remove('show'),2200);
+}
+
+async function fetchWeather(){
+  document.getElementById('wx-icon').textContent='⏳';
+  document.getElementById('wx-temp').textContent='--°C';
+  document.getElementById('wx-desc').textContent='取得中...';
+  document.getElementById('wx-loc').textContent='';
+  let lat=35.6762,lon=139.6503,locName='東京';
+  try{
+    const pos=await new Promise((res,rej)=>navigator.geolocation.getCurrentPosition(res,rej,{timeout:10000,enableHighAccuracy:false}));
+    lat=pos.coords.latitude;lon=pos.coords.longitude;
+    try{
+      const gr=await fetch(`https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lon}&format=json&accept-language=ja`);
+      if(gr.ok){const gj=await gr.json();locName=gj.address?.city||gj.address?.town||gj.address?.village||gj.address?.county||'現在地';}
+    }catch(e){}
+  }catch(e){document.getElementById('wx-loc').textContent='※位置情報が使えないため東京のデータを表示';}
+  try{
+    const url=`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min,weather_code&timezone=Asia%2FTokyo&forecast_days=1&past_days=31`;
+    const res=await fetch(url);const d=await res.json();
+    const c=d.current;const wc=c.weather_code;
+    curWeather={temp:Math.round(c.temperature_2m),feels:Math.round(c.apparent_temperature),humid:Math.round(c.relative_humidity_2m),wind:Math.round(c.wind_speed_10m),wc,icon:WIC[wc]||'🌡️',desc:WD[wc]||'--',loc:locName,daily:d.daily};
+    document.getElementById('wx-icon').textContent=curWeather.icon;
+    document.getElementById('wx-temp').textContent=`${curWeather.temp}°C`;
+    document.getElementById('wx-desc').textContent=`${curWeather.desc} / 体感 ${curWeather.feels}°C / 湿度 ${curWeather.humid}% / 風 ${curWeather.wind}km/h`;
+    document.getElementById('wx-loc').textContent=`📍 ${locName}`;
+  }catch(e){
+    document.getElementById('wx-icon').textContent='⚠️';
+    document.getElementById('wx-desc').textContent='天気の取得に失敗しました';
+  }
+}
+
+function selFeel(btn){document.querySelectorAll('.feel-btn').forEach(b=>b.classList.remove('sel'));btn.classList.add('sel');feelVal=btn.dataset.v;}
+
+function handlePhotos(e){
+  Array.from(e.target.files).forEach(f=>{
+    const r=new FileReader();
+    r.onload=ev=>{curPhotos.push(ev.target.result);renderPreview();};
+    r.readAsDataURL(f);
+  });
+  document.getElementById('photo-input').value='';
+}
+function removePreviewPhoto(i){curPhotos.splice(i,1);renderPreview();}
+function renderPreview(){
+  const el=document.getElementById('photo-preview');
+  el.innerHTML=curPhotos.map((p,i)=>`<div class="photo-item"><img src="${p}" class="photo-thumb" alt="プレビュー"><button class="photo-del" onclick="removePreviewPhoto(${i})">✕</button></div>`).join('');
+}
+
+function saveRecord(){
+  const tops=document.getElementById('f-tops').value.trim();
+  const bottoms=document.getElementById('f-bottoms').value.trim();
+  const outer=document.getElementById('f-outer').value.trim();
+  const other=document.getElementById('f-other').value.trim();
+  if(!tops&&!bottoms&&!outer){toast('⚠️ 服を1つ以上入力してください');return;}
+  if(!feelVal){toast('⚠️ 体感を選んでください');return;}
+  const id=Date.now();
+  const rec={id,date:new Date().toISOString(),temp:curWeather?curWeather.temp:null,feels:curWeather?curWeather.feels:null,wc:curWeather?curWeather.wc:null,icon:curWeather?curWeather.icon:'',desc:curWeather?curWeather.desc:'',loc:curWeather?curWeather.loc:'',tops,bottoms,outer,other,feel:feelVal,memo:document.getElementById('f-memo').value.trim()};
+  if(curPhotos.length>0)photoData[id]=curPhotos;
+  records.unshift(rec);save();
+  ['f-tops','f-bottoms','f-outer','f-other','f-memo'].forEach(x=>document.getElementById(x).value='');
+  feelVal='';document.querySelectorAll('.feel-btn').forEach(b=>b.classList.remove('sel'));
+  curPhotos=[];renderPreview();
+  toast('✅ 記録を保存しました');
+  setTimeout(()=>goPage('history',document.querySelectorAll('.nav-btn')[3]),500);
+}
+
+async function deleteRecord(id){
+  if(!confirm('この記録を削除しますか？'))return;
+  records=records.filter(r=>r.id!==id);delete photoData[id];save();renderHistory();toast('🗑️ 削除しました');
+}
+
+function renderHistory(){
+  const el=document.getElementById('history-list');
+  if(records.length===0){el.innerHTML='<div class="empty-state">まだ記録がありません<br>「今日を記録」から始めましょう</div>';return;}
+  el.innerHTML=records.map(r=>{
+    const tags=['tops','bottoms','outer','other'].filter(k=>r[k]).map(k=>`<span class="tag">${r[k]}</span>`).join('');
+    const photos=(photoData[r.id]||[]).map((p,i)=>`<img src="${p}" class="rec-photo" onclick="openPhotoFull('${p}')" alt="コーデ写真">`).join('');
+    return`<div class="rec-card">
+      <div class="rec-hdr">
+        <div>
+          <div class="rec-date">${fmtDate(new Date(r.date))}</div>
+          <div class="rec-meta">
+            <span style="font-size:18px;">${r.icon||'🌡️'}</span>
+            ${r.temp!==null?`<span class="rec-temp">${r.temp}°C</span>`:''}
+            <span class="feel-chip">${FEEL[r.feel]||r.feel}</span>
+          </div>
+        </div>
+        <button class="del-btn" onclick="deleteRecord(${r.id})">🗑️</button>
+      </div>
+      <div class="tag-row">${tags}</div>
+      ${r.memo?`<div class="rec-memo">${r.memo}</div>`:''}
+      ${photos?`<div class="rec-photos">${photos}</div>`:''}
+    </div>`;
+  }).join('');
+}
+
+function fillCurTemp(){if(curWeather)document.getElementById('sg-temp').value=curWeather.temp;}
+function doSuggest(){
+  const t=parseInt(document.getElementById('sg-temp').value);
+  const el=document.getElementById('sg-result');
+  if(isNaN(t)){el.innerHTML='<div class="empty-state">気温を入力してください</div>';return;}
+  const m=3;const matches=records.filter(r=>r.temp!==null&&Math.abs(r.temp-t)<=m);
+  if(matches.length===0){el.innerHTML=`<div class="empty-state">${t}°C 付近 (±${m}°C) の<br>記録がまだありません</div>`;return;}
+  const just=matches.filter(r=>r.feel==='just');
+  const src=just.length>0?just:matches;
+  const cm={};src.forEach(r=>['tops','bottoms','outer','other'].forEach(k=>{if(r[k])cm[r[k]]=(cm[r[k]]||0)+1;}));
+  const sorted=Object.entries(cm).sort((a,b)=>b[1]-a[1]);
+  const fc={};matches.forEach(r=>{fc[r.feel]=(fc[r.feel]||0)+1;});
+  const topFeel=Object.entries(fc).sort((a,b)=>b[1]-a[1])[0];
+  const photos=src.filter(r=>photoData[r.id]).slice(0,4);
+  el.innerHTML=`<div class="sg-result-card">
+    <div class="sg-title">${t}°C のおすすめコーデ</div>
+    <div class="sg-sub">${matches.length}件の記録より${just.length>0?' /「ちょうど」優先':''}</div>
+    <div class="sg-tags">${sorted.map(([it,cnt])=>`<span class="sg-tag">${it}<span class="sg-cnt">${cnt}回</span></span>`).join('')}</div>
+    <div style="margin-top:12px;font-size:13px;color:var(--text2);">体感傾向：<strong>${FEEL[topFeel[0]]}</strong>（${topFeel[1]}件）</div>
+    ${photos.length>0?`<div class="sec" style="margin-top:12px;">参考写真</div><div class="rec-photos">${photos.flatMap(r=>(photoData[r.id]||[]).slice(0,2).map(p=>`<img src="${p}" class="rec-photo" onclick="openPhotoFull('${p}')" alt="参考コーデ">`)).join('')}</div>`:''}
+  </div>`;
+}
+
+function calMove(d){calM+=d;if(calM>11){calM=0;calY++;}if(calM<0){calM=11;calY--;}renderCalendar();}
+function renderCalendar(){
+  document.getElementById('cal-title').textContent=`${calY}年${calM+1}月`;
+  const grid=document.getElementById('cal-grid');grid.innerHTML='';
+  const first=new Date(calY,calM,1),last=new Date(calY,calM+1,0),todayKey=fmtYMD(new Date());
+  const recMap={};records.forEach(r=>{const k=fmtYMD(new Date(r.date));if(!recMap[k])recMap[k]=[];recMap[k].push(r);});
+  const wMap={};
+  if(curWeather?.daily){const d=curWeather.daily;d.time.forEach((t,i)=>{wMap[t]={max:Math.round(d.temperature_2m_max[i]),min:Math.round(d.temperature_2m_min[i]),wc:d.weather_code[i]};});}
+  for(let i=0;i<first.getDay();i++){const e=document.createElement('div');e.className='cal-cell empty';grid.appendChild(e);}
+  for(let day=1;day<=last.getDate();day++){
+    const key=`${calY}-${String(calM+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
+    const recs=recMap[key]||[];const wd=wMap[key];
+    const el=document.createElement('div');
+    el.className='cal-cell'+(key===todayKey?' today':'')+(recs.length>0?' has-rec':'');
+    el.innerHTML=`<div class="cal-num">${day}</div>${wd?`<div class="cal-wic">${WIC[wd.wc]||''}</div><div class="cal-tmp">${wd.max}°/${wd.min}°</div>`:''} ${recs.length>0?'<div class="cal-dot"></div>':''}`;
+    el.onclick=()=>showCalDetail(key,recs,wd);
+    grid.appendChild(el);
+  }
+  document.getElementById('cal-detail-wrap').innerHTML='';
+}
+
+function showCalDetail(key,recs,wd){
+  const el=document.getElementById('cal-detail-wrap');
+  if(!wd&&recs.length===0){el.innerHTML='';return;}
+  let html=`<div class="cal-detail"><div class="cal-detail-title">${key}</div>`;
+  if(wd)html+=`<div style="font-size:13px;color:var(--text2);margin-bottom:8px;">${WIC[wd.wc]||''} ${WD[wd.wc]||''} / 最高 ${wd.max}°C / 最低 ${wd.min}°C</div>`;
+  recs.forEach(r=>{
+    const tags=['tops','bottoms','outer','other'].filter(k=>r[k]).map(k=>`<span class="tag">${r[k]}</span>`).join('');
+    const photos=(photoData[r.id]||[]).map(p=>`<img src="${p}" class="rec-photo" onclick="openPhotoFull('${p}')" alt="コーデ写真">`).join('');
+    html+=`<div style="border-top:0.5px solid var(--border);padding-top:8px;margin-top:8px;">
+      <div style="display:flex;align-items:center;gap:6px;margin-bottom:6px;"><span class="feel-chip">${FEEL[r.feel]||r.feel}</span></div>
+      <div class="tag-row">${tags}</div>
+      ${r.memo?`<div class="rec-memo">${r.memo}</div>`:''}
+      ${photos?`<div class="rec-photos" style="margin-top:6px;">${photos}</div>`:''}
+    </div>`;
+  });
+  html+='</div>';
+  el.innerHTML=html;
+  el.scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+
+function openPhotoFull(src){document.getElementById('photo-full-img').src=src;document.getElementById('photo-full').classList.add('open');}
+function closePhotoFull(){document.getElementById('photo-full').classList.remove('open');}
+
+function goPage(name, btn){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('page-'+name).classList.add('active');
+  btn.classList.add('active');
+  document.getElementById('screen').scrollTop=0;
+  if(name==='history')renderHistory();
+  if(name==='calendar')renderCalendar();
+}
+
+load();fetchWeather();
+</script>
+</body>
+</html>
